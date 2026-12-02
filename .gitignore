@@ -3,7 +3,11 @@ dist/
 dev-dist/
 .DS_Store
 *.local
+.env
+.env.*
+!.env.example
 coverage/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+.env

@@ -157,10 +157,10 @@ export function parseTuningString(
 }
 
 /**
- * Default importer ready for future `ultimate-api` song tuning imports.
+ * Default importer converting song tuning strings into StageTune Tuning records.
  */
-export const ultimateApiTuningImporter: TuningImporter = {
-  sourceId: 'ultimate-api',
+export const songTuningImporter: TuningImporter = {
+  sourceId: 'gemini',
   parse(input: ExternalSongTuningInput): Tuning {
     const { instrumentGroup, strings, preferredAccidental } = parseTuningString(
       input.tuningText,
@@ -176,11 +176,11 @@ export const ultimateApiTuningImporter: TuningImporter = {
         : input.tuningText.trim());
 
     return {
-      id: `imported-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `song-${now}-${Math.random().toString(36).slice(2, 7)}`,
       name: fallbackName,
       instrumentGroup,
       category: 'custom',
-      source: input.source ?? 'ultimate-api',
+      source: input.source ?? 'gemini',
       strings,
       preferredAccidental,
       artist: input.artist?.trim() || undefined,

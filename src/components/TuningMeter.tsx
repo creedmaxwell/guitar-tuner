@@ -135,11 +135,15 @@ export function TuningMeter({
         </span>
       </div>
 
-      {/* Mic error callout when denied/unsupported */}
+      {/* Mic error / interrupted callout */}
       {micError && !isMicActive && (
         <div
           role="alert"
-          className="mb-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-200"
+          className={`mb-2.5 rounded-xl border px-3 py-2 text-center text-xs ${
+            micStatus === 'interrupted'
+              ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+          }`}
         >
           {micError}
         </div>
@@ -185,7 +189,7 @@ export function TuningMeter({
         {hasLivePitch && trailWidth > 0.5 && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute top-3.5 h-3 rounded-sm transition-all duration-75 ${trailColorClass}`}
+            className={`pointer-events-none absolute top-3.5 h-3 rounded-sm ${trailColorClass}`}
             style={{
               left: `${trailLeft}%`,
               width: `${trailWidth}%`,

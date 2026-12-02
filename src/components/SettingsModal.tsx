@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react';
 import {
   Download,
-  Globe,
+  ExternalLink,
+  Eye,
+  EyeOff,
   Loader2,
   Mic,
   Minus,
   Plus,
   RotateCcw,
+  Sparkles,
   Upload,
   Volume2,
   VolumeX,
@@ -24,7 +27,7 @@ import {
   MAX_A4_HZ,
   MIN_A4_HZ,
 } from '../core/music';
-import { checkUltimateApiHealth } from '../services/ultimateApi';
+import { checkGeminiTuningHealth } from '../services/geminiSongApi';
 import { SheetDialog } from './SheetDialog';
 
 interface SettingsModalProps {
@@ -73,6 +76,7 @@ export function SettingsModal({
     kind: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [showApiKey, setShowApiKey] = useState(false);
   const [apiTestStatus, setApiTestStatus] = useState<{
     state: 'idle' | 'testing' | 'ok' | 'error';
     text?: string;
@@ -80,16 +84,21 @@ export function SettingsModal({
 
   const handleTestApi = async () => {
     setApiTestStatus({ state: 'testing' });
-    const res = await checkUltimateApiHealth(settings.ultimateApiUrl);
-    if (res.ok) {
+    const res = await checkGeminiTuningHealth(settings.geminiApiKey);
+    if (res.configured) {
+      const sourceLabel = res.serverKeyConfigured
+        ? 'server .env.local key'
+        : res.mode === 'browser-direct'
+          ? 'personal key (direct browser)'
+          : 'personal key via local server';
       setApiTestStatus({
         state: 'ok',
-        text: `Connected (${res.provider ?? 'ultimate-api'})`,
+        text: `Ready · ${res.model} (${sourceLabel})`,
       });
     } else {
       setApiTestStatus({
         state: 'error',
-        text: res.error ?? 'Connection failed.',
+        text: 'No Gemini API key detected yet. Add GEMINI_API_KEY to .env.local or paste one below.',
       });
     }
   };
@@ -321,15 +330,18 @@ export function SettingsModal({
                 style={{ width: `${Math.round(inputLevel * 100)}%` }}
               />
             </div>
+            <p className="mt-2 text-[11px] leading-snug text-zinc-500">
+              iPhone tip: swipe down Control Center while tuning and ensure <strong className="text-zinc-300">Mic Mode</strong> is set to <strong className="text-zinc-300">Standard</strong> (Voice Isolation filters out ringing guitar strings).
+            </p>
           </div>
         </section>
 
-        {/* Ultimate API Server Endpoint */}
+        {/* Gemini API Song Lookup Config */}
         <section className="rounded-2xl border border-white/8 bg-[#171b24] p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-zinc-100">Ultimate API Server</h3>
+              <Sparkles className="h-4 w-4 text-emerald-400" />
+              <h3 className="text-sm font-bold text-zinc-100">Gemini Song Lookup</h3>
             </div>
             <button
               type="button"
@@ -340,23 +352,59 @@ export function SettingsModal({
               {apiTestStatus.state === 'testing' ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
-                'Test'
+                'Check'
               )}
             </button>
           </div>
           <p className="mb-2.5 text-xs text-zinc-400">
-            Leave blank to use the built-in local API (<code className="text-zinc-300">/api/ultimate</code>), or enter your standalone Python <code className="text-zinc-300">ultimate_api.py</code> server URL.
+            Recommended: set <code className="text-zinc-300">GEMINI_API_KEY</code> in{' '}
+            <code className="text-zinc-300">.env.local</code> on your PC. Or paste a personal key below (stored only on this device, excluded from JSON exports).
           </p>
-          <input
-            type="url"
-            value={settings.ultimateApiUrl}
-            onChange={(e) => {
-              onUpdateSettings({ ultimateApiUrl: e.target.value });
-              setApiTestStatus({ state: 'idle' });
-            }}
-            placeholder="/api/ultimate (built-in default)"
-            className="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#11141c] px-3 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400/50"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              type={showApiKey ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck={false}
+              value={settings.geminiApiKey}
+              onChange={(e) => {
+                onUpdateSettings({ geminiApiKey: e.target.value });
+                setApiTestStatus({ state: 'idle' });
+              }}
+              placeholder="Optional personal Gemini API key (AIza…)"
+              className="min-h-[40px] flex-1 rounded-xl border border-white/10 bg-[#11141c] px-3 font-mono-num text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400/50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowApiKey((v) => !v)}
+              aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#11141c] text-zinc-400 hover:text-white"
+            >
+              {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px]">
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-amber-300/90 hover:text-amber-200"
+            >
+              Get a free Gemini API key
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            {settings.geminiApiKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({ geminiApiKey: '' });
+                  setApiTestStatus({ state: 'idle' });
+                }}
+                className="text-zinc-400 hover:text-rose-300"
+              >
+                Clear key
+              </button>
+            )}
+          </div>
           {apiTestStatus.text && (
             <p
               className={`mt-2 rounded-xl px-3 py-1.5 text-xs font-medium ${

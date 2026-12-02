@@ -29,12 +29,12 @@ describe('storage sanitization & validation', () => {
     expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('validates custom tuning string counts and preserves optional ultimate-api metadata', () => {
+  it('validates custom tuning string counts and preserves song metadata', () => {
     const valid = sanitizeTuning({
       id: 'custom-1',
       name: 'Rain Song',
       instrumentGroup: 'guitar',
-      source: 'ultimate-api',
+      source: 'gemini',
       preferredAccidental: 'sharp',
       songTitle: 'The Rain Song',
       artist: 'Led Zeppelin',
@@ -50,6 +50,7 @@ describe('storage sanitization & validation', () => {
     });
 
     expect(valid).not.toBeNull();
+    expect(valid!.source).toBe('gemini');
     expect(valid!.strings.map((s) => s.stringNumber)).toEqual([6, 5, 4, 3, 2, 1]);
     expect(valid!.songTitle).toBe('The Rain Song');
     expect(valid!.artist).toBe('Led Zeppelin');

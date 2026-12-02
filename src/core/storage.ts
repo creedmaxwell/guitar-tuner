@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     guitar: getDefaultTuningId('guitar'),
     ukulele: getDefaultTuningId('ukulele'),
   },
-  ultimateApiUrl: '',
+  geminiApiKey: '',
 };
 
 export const DEFAULT_FAVORITES: string[] = [
@@ -83,10 +83,10 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       guitar: typeof activeIds.guitar === 'string' && activeIds.guitar ? activeIds.guitar : DEFAULT_SETTINGS.activeTuningIds.guitar,
       ukulele: typeof activeIds.ukulele === 'string' && activeIds.ukulele ? activeIds.ukulele : DEFAULT_SETTINGS.activeTuningIds.ukulele,
     },
-    ultimateApiUrl:
-      typeof obj.ultimateApiUrl === 'string'
-        ? obj.ultimateApiUrl.trim().slice(0, 240)
-        : DEFAULT_SETTINGS.ultimateApiUrl,
+    geminiApiKey:
+      typeof obj.geminiApiKey === 'string'
+        ? obj.geminiApiKey.trim().slice(0, 240)
+        : DEFAULT_SETTINGS.geminiApiKey,
   };
 }
 
@@ -124,7 +124,7 @@ export function sanitizeTuning(raw: unknown): Tuning | null {
     name: obj.name.trim().slice(0, 64),
     instrumentGroup: obj.instrumentGroup,
     category: 'custom',
-    source: obj.source === 'ultimate-api' ? 'ultimate-api' : 'custom',
+    source: obj.source === 'gemini' || obj.source === 'ultimate-api' ? 'gemini' : 'custom',
     strings: strings as Tuning['strings'],
     preferredAccidental:
       obj.preferredAccidental === 'flat' ? 'flat' : 'sharp',
@@ -187,10 +187,12 @@ export class LocalStorageTunerRepository implements TunerRepository {
   }
 
   exportBackup(): TuningBackupPayload {
+    const settings = this.loadSettings();
     return {
       version: 1,
       exportedAt: new Date().toISOString(),
-      settings: this.loadSettings(),
+      // Never write secret API keys into portable backup JSON files
+      settings: { ...settings, geminiApiKey: '' },
       favoriteIds: this.loadFavorites(),
       customTunings: this.loadCustomTunings(),
     };
@@ -213,7 +215,12 @@ export class LocalStorageTunerRepository implements TunerRepository {
       throw new Error(`Unsupported backup version: ${String(obj.version ?? 'unknown')}.`);
     }
 
-    const settings = sanitizeSettings(obj.settings);
+    const existingSettings = this.loadSettings();
+    const restoredSettings = sanitizeSettings(obj.settings);
+    const settings: AppSettings = {
+      ...restoredSettings,
+      geminiApiKey: restoredSettings.geminiApiKey || existingSettings.geminiApiKey,
+    };
     const favoriteIds = Array.isArray(obj.favoriteIds)
       ? Array.from(new Set(obj.favoriteIds.filter((id): id is string => typeof id === 'string' && id.length > 0)))
       : this.loadFavorites();

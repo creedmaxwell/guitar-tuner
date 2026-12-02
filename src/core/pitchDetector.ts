@@ -1,15 +1,17 @@
 import type { InstrumentConfig, RawPitchFrame, SensitivityPreset } from '../types/tuner';
 
 export const SENSITIVITY_RMS_GATE: Record<SensitivityPreset, number> = {
-  quiet: 0.0032,
-  normal: 0.0085,
-  noisy: 0.022,
+  quiet: 0.0012,
+  normal: 0.003,
+  noisy: 0.0095,
 };
 
 export interface PitchDetectOptions {
   sampleRate: number;
   instrument: InstrumentConfig;
   sensitivity: SensitivityPreset;
+  /** True when already tracking an active note — lowers gate & slightly relaxes YIN dip threshold to hold sustain tails */
+  isTracking?: boolean;
   /** Optional lower frequency floor override (e.g. derived from lowest string in current tuning) */
   minFreqOverride?: number;
   /** Optional reusable buffer to avoid allocations in the animation loop */
@@ -19,8 +21,8 @@ export interface PitchDetectOptions {
 
 /** Normalize raw RMS amplitude to a 0..1 logarithmic visual meter scale. */
 export function rmsToInputLevel(rms: number): number {
-  if (rms <= 0.0005) return 0;
-  const scaled = Math.log10(1 + rms * 65) / Math.log10(66);
+  if (rms <= 0.0003) return 0;
+  const scaled = Math.log10(1 + rms * 95) / Math.log10(96);
   return Math.max(0, Math.min(1, scaled));
 }
 
@@ -56,7 +58,9 @@ export function detectPitchYIN(
   }
   const rms = Math.sqrt(energy / n);
 
-  const effectiveGate = SENSITIVITY_RMS_GATE[sensitivity] * instrument.gateMultiplier;
+  const baseGate = SENSITIVITY_RMS_GATE[sensitivity] * instrument.gateMultiplier;
+  // Gate hysteresis: hold decaying string sustain down to 55% of the initial attack threshold
+  const effectiveGate = options.isTracking ? baseGate * 0.55 : baseGate;
   if (rms < effectiveGate) {
     return { frequencyHz: null, clarity: 0, rms, timestamp };
   }
@@ -95,7 +99,9 @@ export function detectPitchYIN(
   }
 
   // Step 3: Absolute threshold search for first local minimum
-  const threshold = instrument.yinThreshold;
+  const threshold = options.isTracking
+    ? Math.min(0.32, instrument.yinThreshold + 0.07)
+    : instrument.yinThreshold;
   let bestTau = -1;
   for (let tau = tauMin; tau <= tauMax; tau++) {
     if (cmndf[tau] < threshold) {
@@ -144,7 +150,8 @@ export function detectPitchYIN(
 
   const dipVal = cmndf[bestTau];
   const clarity = Math.max(0, Math.min(1, 1 - dipVal));
-  if (clarity < 0.78) {
+  const minClarity = options.isTracking ? 0.66 : 0.72;
+  if (clarity < minClarity) {
     return { frequencyHz: null, clarity, rms, timestamp };
   }
 
@@ -198,10 +205,14 @@ export class PitchSmoother {
     this.lastValidTs = 0;
   }
 
+  hasActivePitch(): boolean {
+    return this.smoothedHz !== null;
+  }
+
   update(frequencyHz: number | null, timestamp: number): number | null {
     if (frequencyHz === null) {
-      // Allow brief 240ms coasting so meter doesn't flash off on tiny amplitude dips
-      if (this.smoothedHz !== null && timestamp - this.lastValidTs > 240) {
+      // Allow 340ms coasting across natural guitar string beating dips
+      if (this.smoothedHz !== null && timestamp - this.lastValidTs > 340) {
         this.reset();
       }
       return this.smoothedHz;

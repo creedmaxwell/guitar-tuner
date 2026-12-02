@@ -116,6 +116,50 @@ describe('detectPitchYIN', () => {
     expect(silentRes.frequencyHz).toBeNull();
   });
 
+  it('holds quiet decaying sustain tails with room noise when tracking', () => {
+    // Simulates a guitar G3 (196 Hz) 2–3 seconds into its decay with subtle ambient noise
+    const buf = generateWaveform(sampleRate, bufferSize, [
+      { freq: 196.0, amp: 0.0028 },
+      { freq: 392.0, amp: 0.0014 },
+    ]);
+    // Deterministic pseudo-random room noise floor (~0.0007 RMS)
+    let seed = 42;
+    for (let i = 0; i < buf.length; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const noise = ((seed / 0xffffffff) * 2 - 1) * 0.0011;
+      buf[i] += noise;
+    }
+
+    const res = detectPitchYIN(buf, {
+      sampleRate,
+      instrument: INSTRUMENTS.acoustic,
+      sensitivity: 'normal',
+      isTracking: true,
+    });
+
+    expect(res.frequencyHz).not.toBeNull();
+    // Single raw unfiltered frame at ~10 dB SNR stays within a few cents before median smoothing & bandpass
+    expect(Math.abs(1200 * Math.log2(res.frequencyHz! / 196.0))).toBeLessThan(4.0);
+  });
+
+  it('rejects broadband room noise without false pitch locks', () => {
+    const noiseBuf = new Float32Array(bufferSize);
+    let seed = 1337;
+    for (let i = 0; i < noiseBuf.length; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      noiseBuf[i] = ((seed / 0xffffffff) * 2 - 1) * 0.04;
+    }
+
+    const res = detectPitchYIN(noiseBuf, {
+      sampleRate,
+      instrument: INSTRUMENTS.electric,
+      sensitivity: 'quiet',
+      isTracking: true,
+    });
+
+    expect(res.frequencyHz).toBeNull();
+  });
+
   it('snaps immediately on new string plucks in PitchSmoother', () => {
     const smoother = new PitchSmoother(5, 0.35);
     expect(smoother.update(82.4, 100)).toBeCloseTo(82.4, 2);

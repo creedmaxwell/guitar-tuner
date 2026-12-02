@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseTuningString, ultimateApiTuningImporter } from '../core/parser';
+import { parseTuningString, songTuningImporter } from '../core/parser';
 
-describe('tuning string parser & ultimate-api importer', () => {
+describe('tuning string parser & song importer', () => {
   it('parses space-separated Eb Standard guitar tunings and preserves flat spelling', () => {
     const parsed = parseTuningString('Eb Ab Db Gb Bb Eb');
     expect(parsed.instrumentGroup).toBe('guitar');
@@ -23,14 +23,14 @@ describe('tuning string parser & ultimate-api importer', () => {
     expect(parsed.strings.map((s) => s.stringNumber)).toEqual([4, 3, 2, 1]);
   });
 
-  it('builds a full Tuning object with song/artist/capo metadata for future ultimate-api imports', () => {
-    const imported = ultimateApiTuningImporter.parse({
+  it('builds a full Tuning object with song/artist/capo metadata', () => {
+    const imported = songTuningImporter.parse({
       tuningText: 'D A D G B E',
       songTitle: 'Everlong',
       artist: 'Foo Fighters',
       capo: 2,
     });
-    expect(imported.source).toBe('ultimate-api');
+    expect(imported.source).toBe('gemini');
     expect(imported.category).toBe('custom');
     expect(imported.songTitle).toBe('Everlong');
     expect(imported.artist).toBe('Foo Fighters');

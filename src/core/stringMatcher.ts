@@ -39,13 +39,18 @@ export interface EvaluatedTunerFrame {
 }
 
 const AUTO_HYSTERESIS_CENTS = 35;
-const LOCK_GRACE_MS = 110;
+const LOCK_GRACE_MS = 160;
+const LOCK_RELEASE_CENTS = 5.5;
+const REARM_SILENCE_MS = 900;
+const REARM_DRIFT_CENTS = 8;
+const REARM_DRIFT_MS = 450;
 
 export class StringMatcherEngine {
   private stickyStringIndex: number | null = null;
   private lockTargetKey: string | null = null;
   private lockStartTs: number | null = null;
   private lastInToleranceTs = 0;
+  private driftStartTs: number | null = null;
   private hasEmittedLockForHold = false;
 
   reset(): void {
@@ -57,6 +62,7 @@ export class StringMatcherEngine {
     this.lockTargetKey = null;
     this.lockStartTs = null;
     this.lastInToleranceTs = 0;
+    this.driftStartTs = null;
     this.hasEmittedLockForHold = false;
   }
 
@@ -131,7 +137,9 @@ export class StringMatcherEngine {
 
     // Idle state (no detected pitch)
     if (detectedHz === null) {
-      if (timestamp - this.lastInToleranceTs > LOCK_GRACE_MS) {
+      // Only re-arm the lock chime after genuine silence (prevents double-dings on brief dips)
+      const silenceThreshold = this.hasEmittedLockForHold ? REARM_SILENCE_MS : LOCK_GRACE_MS;
+      if (timestamp - this.lastInToleranceTs > silenceThreshold) {
         this.resetLock();
       }
 
@@ -237,17 +245,25 @@ export class StringMatcherEngine {
     if (this.lockTargetKey !== targetKey) {
       this.lockTargetKey = targetKey;
       this.lockStartTs = null;
+      this.driftStartTs = null;
       this.hasEmittedLockForHold = false;
     }
 
-    if (isWithinTolerance) {
+    // Once locked in, allow a slightly wider ±5.5¢ hold band so natural string decay wobble
+    // keeps the indicator steady without flickering or re-triggering the lock chime.
+    const holdsLock = this.hasEmittedLockForHold && Math.abs(cents) <= LOCK_RELEASE_CENTS;
+
+    if (isWithinTolerance || holdsLock) {
+      this.driftStartTs = null;
       if (this.lockStartTs === null) {
         this.lockStartTs = timestamp;
       }
       this.lastInToleranceTs = timestamp;
       const heldMs = timestamp - this.lockStartTs;
-      lockProgress = Math.max(0, Math.min(1, heldMs / IN_TUNE_HOLD_MS));
-      if (heldMs >= IN_TUNE_HOLD_MS) {
+      lockProgress = this.hasEmittedLockForHold
+        ? 1
+        : Math.max(0, Math.min(1, heldMs / IN_TUNE_HOLD_MS));
+      if (this.hasEmittedLockForHold || heldMs >= IN_TUNE_HOLD_MS) {
         isLockedIn = true;
         if (!this.hasEmittedLockForHold) {
           this.hasEmittedLockForHold = true;
@@ -255,14 +271,26 @@ export class StringMatcherEngine {
           lockedStringIndex = activeStringIndex;
         }
       }
+    } else if (this.hasEmittedLockForHold) {
+      // Require sustained out-of-tune drift (> ±8¢ for 450ms) before re-arming the lock chime
+      if (Math.abs(cents) > REARM_DRIFT_CENTS) {
+        if (this.driftStartTs === null) {
+          this.driftStartTs = timestamp;
+        }
+        if (timestamp - this.driftStartTs > REARM_DRIFT_MS) {
+          this.lockStartTs = null;
+          this.driftStartTs = null;
+          this.hasEmittedLockForHold = false;
+        }
+      } else {
+        this.driftStartTs = null;
+      }
     } else if (timestamp - this.lastInToleranceTs > LOCK_GRACE_MS) {
       this.lockStartTs = null;
-      this.hasEmittedLockForHold = false;
     } else if (this.lockStartTs !== null) {
-      // Short grace period during tiny transient flicker
+      // Short grace period during tiny transient flicker while building lock progress
       const heldMs = this.lastInToleranceTs - this.lockStartTs;
       lockProgress = Math.max(0, Math.min(1, heldMs / IN_TUNE_HOLD_MS));
-      isLockedIn = this.hasEmittedLockForHold;
     }
 
     return {

@@ -82,9 +82,10 @@ dialog.stage-sheet[open] > .sheet-panel {
     #0b0c0f;
 }
 
-/* Smooth needle glide without losing crisp responsiveness */
+/* Needle color glow transition only — position is driven smoothly at ~40fps in JS without fighting CSS transitions on iOS Safari */
 .meter-needle {
-  transition: left 70ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, box-shadow 140ms ease;
+  will-change: left;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
 /* Custom subtle dark scrollbar inside sheets */

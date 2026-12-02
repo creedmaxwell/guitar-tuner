@@ -11,8 +11,8 @@ A Fender Tune–inspired dark stage Progressive Web App (PWA) built with **React
   - **Chromatic** — Free 12-note detection across all octaves for capos and intonation checks.
 - **Reference Pitch & Notation**: Adjustable A4 calibration (`415–465 Hz` in `1 Hz` steps + `432 / 440 / 442 / 444 Hz` quick chips) and Auto / Sharps / Flats accidental display.
 - **Presets & Custom Tunings**: 17 Guitar presets + 6 Ukulele presets with search, category filters, Favorites pinning, full custom tuning editor (with per-string tone preview & transpose-all helper), and JSON export/import backup.
-- **iPhone-Ready Audio**: Raw Web Audio mic capture (`echoCancellation`, `noiseSuppression`, and `autoGainControl` disabled), YIN pitch detection with harmonic octave-error protection, Screen Wake Lock, and automatic iOS background-resume recovery.
-- **Song Tuning Import (Ultimate API)**: Search songs by title/artist or paste any `tabs.ultimate-guitar.com` URL to fetch the exact tuning & capo metadata, preview every string, and save/activate it straight into the tuner. Works automatically via Vite's built-in `/api/ultimate` middleware during `npm run dev` or via the standalone zero-dependency Python 3 server ([api/ultimate_api.py](api/ultimate_api.py)).
+- **iPhone-Ready Audio**: Bandpass-filtered Web Audio mic capture (`echoCancellation`, `noiseSuppression`, and `autoGainControl` disabled) with software preamp, YIN pitch detection + octave-error guarding, Screen Wake Lock, and full lock/unlock session recovery.
+- **Gemini Song Tuning Lookup**: Search any song & artist using the official `@google/genai` SDK (`gemini-4-hydrogen` + Google Search grounding + structured JSON output) to get the verified studio tuning, capo, non-440 A4 pitch notes, alternate versions, and cited web sources — then tap **Save Song & Tune Now**.
 
 ## Running Locally
 
@@ -21,41 +21,37 @@ npm install
 npm run dev
 ```
 
-### Testing on iPhone over Local Wi-Fi (HTTPS Required)
+### Enabling Gemini Song Tuning Lookup
 
-iOS Safari requires **HTTPS** to grant microphone access (`getUserMedia`):
+Get a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), then choose either:
 
-```bash
-npm run dev:https
-```
+1. **Recommended (local server `.env.local` or `.env`)**:
+   ```bash
+   cp .env.example .env.local
+   # Add GEMINI_API_KEY=your_key_here to .env.local, then restart npm run dev
+   ```
+   - **Web-verified tunings on Gemini Free Tier**: Gemini's built-in Google Search grounding requires a Paid Tier project (which includes 5,000 free Google Search requests/month). If you're on the Gemini Free Tier, you can optionally add a free no-card `SERPER_API_KEY` ([serper.dev](https://serper.dev), 2,500 free Google searches) or `TAVILY_API_KEY` ([tavily.com](https://tavily.com), 1,000 free/month) to `.env.local` so StageTune grounds Gemini with live Google/web results automatically.
+2. **Or directly in the app (great for static PWA deployments)**: Open **Settings → Gemini Song Lookup** on your iPhone and paste your key (stored only in your device's `localStorage` and excluded from JSON backups).
 
-Open the `https://<your-lan-ip>:5173` URL printed by Vite on your iPhone (accept the self-signed dev certificate prompt once), or expose `npm run dev` through **Tailscale HTTPS** (`tailscale serve`).
+### Testing on iPhone (HTTPS Required for Mic)
 
-### Installing on iPhone Home Screen (Zero-Server Offline PWA)
+iOS Safari requires **HTTPS** for microphone access (`getUserMedia`):
 
-Build the static bundle with:
+- **From WSL2 / Local PC (easiest)**: Run `npm run dev` in Terminal 1, and in Terminal 2 run:
+  ```bash
+  npx cloudflared tunnel --url http://localhost:5173
+  ```
+  Open the printed `https://...trycloudflare.com` URL in iPhone Safari.
+- **Direct LAN HTTPS**: Run `npm run dev:https` and open `https://<your-lan-ip>:5173`.
 
-```bash
-npm run build
-```
+### Installing on iPhone Home Screen (Offline PWA)
 
-Deploy the `dist/` folder to any free static HTTPS host (GitHub Pages, Cloudflare Pages, or Vercel), open it in Safari on iPhone, tap **Share → Add to Home Screen**, and it will launch fullscreen and work offline with no server running.
+Build the static bundle with `npm run build` and deploy `dist/` to Cloudflare Pages, GitHub Pages, or Vercel, then tap **Share → Add to Home Screen** in Safari.
 
 ## Scripts
 
-- `npm run dev` — Start Vite dev server on LAN (`http://`) with built-in `/api/ultimate` song-tuning endpoints
-- `npm run dev:https` — Start Vite dev server with self-signed HTTPS (`https://`) for iPhone LAN testing
+- `npm run dev` — Start Vite dev server with built-in `/api/song-tuning` Gemini middleware
+- `npm run dev:https` — Start Vite dev server with self-signed HTTPS (`https://`)
 - `npm run build` — Type-check and build production PWA into `dist/`
-- `npm run preview` — Preview production build (also serves `/api/ultimate`)
-- `npm test` — Run unit tests (pitch math, YIN detector, string matcher, tuning parser, Ultimate Guitar parser)
-
-## Standalone Python Ultimate API (Optional)
-
-If you deploy the frontend statically or prefer running the Python backend separately (zero `pip` installs needed — Python 3.10+ stdlib only):
-
-```bash
-python3 api/ultimate_api.py
-```
-
-- Exposes `GET /search?q=<song>&instrument=guitar|ukulele`, `GET /tab?url=<ug_tab_url>`, and `GET /health` on port `5000`.
-- Point Vite to it with `ULTIMATE_API_URL=http://127.0.0.1:5000 npm run dev`, or set its URL under **Settings → Ultimate API Server** in the app.
+- `npm run preview` — Preview production build (also serves `/api/song-tuning`)
+- `npm test` — Run unit tests (pitch math, YIN detector, string matcher, tuning parser, Gemini tuning parser)

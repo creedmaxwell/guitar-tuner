@@ -208,26 +208,26 @@ export function playPluckedReferenceTone(
   };
 }
 
-/** Soft, unobtrusive harmonic lock-in chime when a string stabilizes in tune. */
+/** Soft, unobtrusive high-harmonic lock-in chime (above guitar/uke pitch bounds so mic stays live). */
 export function playInTuneChime(ctx: AudioContext): void {
   const now = ctx.currentTime;
-  const freqs = [880, 1318.51]; // A5 + E6 gentle open fifth
+  const freqs = [1567.98, 2093.0]; // G6 + C7 gentle crystal bell interval
 
   freqs.forEach((hz, idx) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(hz, now + idx * 0.055);
+    osc.frequency.setValueAtTime(hz, now + idx * 0.05);
 
-    const start = now + idx * 0.055;
+    const start = now + idx * 0.05;
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(idx === 0 ? 0.075 : 0.055, start + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
+    gain.gain.linearRampToValueAtTime(idx === 0 ? 0.055 : 0.04, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(start);
-    osc.stop(start + 0.36);
+    osc.stop(start + 0.3);
   });
 }

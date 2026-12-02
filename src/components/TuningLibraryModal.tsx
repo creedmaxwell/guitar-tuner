@@ -235,12 +235,12 @@ export function TuningLibraryModal({
                       {isCustom && (
                         <span
                           className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            tuning.source === 'ultimate-api'
+                            tuning.source === 'gemini'
                               ? 'bg-emerald-500/15 text-emerald-300'
                               : 'bg-amber-500/15 text-amber-300'
                           }`}
                         >
-                          {tuning.source === 'ultimate-api' ? 'Song' : 'Custom'}
+                          {tuning.source === 'gemini' ? 'Song' : 'Custom'}
                         </span>
                       )}
                       {tuning.capo && (

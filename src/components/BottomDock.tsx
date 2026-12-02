@@ -65,11 +65,11 @@ export function BottomDock({
           )}
         </button>
 
-        {/* Song Tuning Import shortcut */}
+        {/* Song Tuning Lookup shortcut */}
         <button
           type="button"
           onClick={onOpenSongImport}
-          aria-label="Import song tuning from Ultimate Guitar"
+          aria-label="Find song tuning with Gemini"
           className="flex min-h-[50px] w-[52px] shrink-0 flex-col items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 transition hover:border-emerald-400/45 hover:bg-emerald-500/20 active:scale-95"
         >
           <Music2 className="h-4 w-4" />

@@ -137,7 +137,7 @@ export function App() {
   );
 
   const handleImportSongTuning = useCallback(
-    (imported: Tuning) => {
+    (imported: Tuning, applyA4Hz?: number) => {
       setCustomTunings((prev) => {
         const next = [imported, ...prev];
         tunerRepository.saveCustomTunings(next);
@@ -152,6 +152,7 @@ export function App() {
       updateSettings({
         instrument: nextInstrument,
         mode: settings.mode === 'chromatic' ? 'auto' : settings.mode,
+        ...(typeof applyA4Hz === 'number' ? { a4Hz: applyA4Hz } : {}),
         activeTuningIds: {
           ...settings.activeTuningIds,
           [imported.instrumentGroup]: imported.id,
@@ -162,7 +163,7 @@ export function App() {
   );
 
   const handleSelectImportedPreset = useCallback(
-    (preset: Tuning) => {
+    (preset: Tuning, applyA4Hz?: number) => {
       const nextInstrument: InstrumentId =
         preset.instrumentGroup === 'ukulele'
           ? 'ukulele'
@@ -172,6 +173,7 @@ export function App() {
       updateSettings({
         instrument: nextInstrument,
         mode: settings.mode === 'chromatic' ? 'auto' : settings.mode,
+        ...(typeof applyA4Hz === 'number' ? { a4Hz: applyA4Hz } : {}),
         activeTuningIds: {
           ...settings.activeTuningIds,
           [preset.instrumentGroup]: preset.id,
@@ -401,15 +403,16 @@ export function App() {
           }
         />
 
-        {/* Song Tuning Import Sheet (Ultimate API) */}
+        {/* Song Tuning Lookup Sheet (Gemini API) */}
         <SongImportModal
           open={songImportOpen}
           defaultGroup={instrumentGroup}
           currentInstrument={settings.instrument}
           a4Hz={settings.a4Hz}
           accidentalPref={settings.accidentalPref}
-          ultimateApiUrl={settings.ultimateApiUrl}
+          geminiApiKey={settings.geminiApiKey}
           onClose={() => setSongImportOpen(false)}
+          onOpenSettings={() => setSettingsOpen(true)}
           onImportTuning={handleImportSongTuning}
           onSelectPreset={handleSelectImportedPreset}
           onPreviewMidi={(midi, instOverride) =>

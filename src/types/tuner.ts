@@ -10,7 +10,7 @@ export type SensitivityPreset = 'quiet' | 'normal' | 'noisy';
 
 export type TuningCategory = 'standard' | 'drop' | 'open' | 'alternate' | 'custom';
 
-export type TuningSource = 'preset' | 'custom' | 'ultimate-api';
+export type TuningSource = 'preset' | 'custom' | 'gemini';
 
 export interface StringTarget {
   /** Standard physical string number: 6..1 for guitar, 4..1 for ukulele */
@@ -31,7 +31,7 @@ export interface Tuning {
   strings: StringTarget[];
   preferredAccidental?: 'sharp' | 'flat';
   description?: string;
-  /** Optional metadata for custom tunings and future ultimate-api song imports */
+  /** Optional metadata for custom tunings and Gemini-imported song tunings */
   artist?: string;
   songTitle?: string;
   capo?: number;
@@ -47,8 +47,8 @@ export interface AppSettings {
   instrument: InstrumentId;
   mode: TunerMode;
   activeTuningIds: Record<InstrumentGroup, string>;
-  /** Optional custom base URL for standalone ultimate-api server; empty uses same-origin /api/ultimate */
-  ultimateApiUrl: string;
+  /** Optional personal Gemini API key stored locally in browser storage (used if server .env.local key is not set) */
+  geminiApiKey: string;
 }
 
 export interface InstrumentConfig {

@@ -15,8 +15,8 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentConfig> = {
     stringCount: 6,
     minFreqHz: 52,
     maxFreqHz: 1100,
-    gateMultiplier: 0.65,
-    yinThreshold: 0.17,
+    gateMultiplier: 0.6,
+    yinThreshold: 0.25,
   },
   acoustic: {
     id: 'acoustic',
@@ -26,8 +26,8 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentConfig> = {
     stringCount: 6,
     minFreqHz: 52,
     maxFreqHz: 1100,
-    gateMultiplier: 1.0,
-    yinThreshold: 0.14,
+    gateMultiplier: 0.85,
+    yinThreshold: 0.22,
   },
   ukulele: {
     id: 'ukulele',
@@ -37,8 +37,8 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentConfig> = {
     stringCount: 4,
     minFreqHz: 130,
     maxFreqHz: 1350,
-    gateMultiplier: 0.9,
-    yinThreshold: 0.14,
+    gateMultiplier: 0.8,
+    yinThreshold: 0.22,
   },
 };
 

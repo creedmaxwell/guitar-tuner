@@ -65,6 +65,34 @@ describe('StringMatcherEngine', () => {
 
     expect(f3.reading.isLockedIn).toBe(true);
     expect(f3.justLockedIn).toBe(false);
+
+    // Brief 300ms silence dip + slight ±4¢ sustain wobble should NOT re-trigger chime
+    engine.evaluate({
+      detectedHz: null,
+      clarity: 0,
+      inputLevel: 0,
+      timestamp: 1750,
+      mode: 'auto',
+      tuning: guitarStandard,
+      a4Hz: 440,
+      accidentalPref: 'auto',
+      manualStringIndex: 0,
+      tunedStringIndices: tuned,
+    });
+    const f4 = engine.evaluate({
+      detectedHz: 110.25, // ~+3.9 cents wobble
+      clarity: 0.92,
+      inputLevel: 0.3,
+      timestamp: 1800,
+      mode: 'auto',
+      tuning: guitarStandard,
+      a4Hz: 440,
+      accidentalPref: 'auto',
+      manualStringIndex: 0,
+      tunedStringIndices: tuned,
+    });
+    expect(f4.reading.isLockedIn).toBe(true);
+    expect(f4.justLockedIn).toBe(false);
   });
 
   it('locks strictly to selected string in Manual mode even when tuning far away', () => {
