@@ -47,6 +47,8 @@ export interface AppSettings {
   instrument: InstrumentId;
   mode: TunerMode;
   activeTuningIds: Record<InstrumentGroup, string>;
+  /** Optional custom base URL for standalone ultimate-api server; empty uses same-origin /api/ultimate */
+  ultimateApiUrl: string;
 }
 
 export interface InstrumentConfig {

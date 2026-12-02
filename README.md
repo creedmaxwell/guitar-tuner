@@ -12,7 +12,7 @@ A Fender Tune–inspired dark stage Progressive Web App (PWA) built with **React
 - **Reference Pitch & Notation**: Adjustable A4 calibration (`415–465 Hz` in `1 Hz` steps + `432 / 440 / 442 / 444 Hz` quick chips) and Auto / Sharps / Flats accidental display.
 - **Presets & Custom Tunings**: 17 Guitar presets + 6 Ukulele presets with search, category filters, Favorites pinning, full custom tuning editor (with per-string tone preview & transpose-all helper), and JSON export/import backup.
 - **iPhone-Ready Audio**: Raw Web Audio mic capture (`echoCancellation`, `noiseSuppression`, and `autoGainControl` disabled), YIN pitch detection with harmonic octave-error protection, Screen Wake Lock, and automatic iOS background-resume recovery.
-- **Future `ultimate-api` Ready**: Saved tunings include optional `source`, `songTitle`, `artist`, and `capo` metadata plus a modular tuning-string parser in `src/core/parser.ts`.
+- **Song Tuning Import (Ultimate API)**: Search songs by title/artist or paste any `tabs.ultimate-guitar.com` URL to fetch the exact tuning & capo metadata, preview every string, and save/activate it straight into the tuner. Works automatically via Vite's built-in `/api/ultimate` middleware during `npm run dev` or via the standalone zero-dependency Python 3 server ([api/ultimate_api.py](api/ultimate_api.py)).
 
 ## Running Locally
 
@@ -43,8 +43,19 @@ Deploy the `dist/` folder to any free static HTTPS host (GitHub Pages, Cloudflar
 
 ## Scripts
 
-- `npm run dev` — Start Vite dev server on LAN (`http://`)
+- `npm run dev` — Start Vite dev server on LAN (`http://`) with built-in `/api/ultimate` song-tuning endpoints
 - `npm run dev:https` — Start Vite dev server with self-signed HTTPS (`https://`) for iPhone LAN testing
 - `npm run build` — Type-check and build production PWA into `dist/`
-- `npm run preview` — Preview production build
-- `npm test` — Run unit tests (pitch math, YIN detector, string matcher, tuning parser)
+- `npm run preview` — Preview production build (also serves `/api/ultimate`)
+- `npm test` — Run unit tests (pitch math, YIN detector, string matcher, tuning parser, Ultimate Guitar parser)
+
+## Standalone Python Ultimate API (Optional)
+
+If you deploy the frontend statically or prefer running the Python backend separately (zero `pip` installs needed — Python 3.10+ stdlib only):
+
+```bash
+python3 api/ultimate_api.py
+```
+
+- Exposes `GET /search?q=<song>&instrument=guitar|ukulele`, `GET /tab?url=<ug_tab_url>`, and `GET /health` on port `5000`.
+- Point Vite to it with `ULTIMATE_API_URL=http://127.0.0.1:5000 npm run dev`, or set its URL under **Settings → Ultimate API Server** in the app.

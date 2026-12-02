@@ -1,4 +1,4 @@
-import { ChevronDown, Repeat, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Music2, Repeat, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { AccidentalPref, TunerMode, Tuning } from '../types/tuner';
 import { formatTuningSequence } from '../core/music';
 
@@ -10,6 +10,7 @@ interface BottomDockProps {
   isManualLooping: boolean;
   tunedCount: number;
   onOpenLibrary: () => void;
+  onOpenSongImport: () => void;
   onOpenPitchSettings: () => void;
   onToggleLoop: () => void;
   onResetTuned: () => void;
@@ -23,6 +24,7 @@ export function BottomDock({
   isManualLooping,
   tunedCount,
   onOpenLibrary,
+  onOpenSongImport,
   onOpenPitchSettings,
   onToggleLoop,
   onResetTuned,
@@ -61,6 +63,17 @@ export function BottomDock({
           {mode !== 'chromatic' && (
             <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
           )}
+        </button>
+
+        {/* Song Tuning Import shortcut */}
+        <button
+          type="button"
+          onClick={onOpenSongImport}
+          aria-label="Import song tuning from Ultimate Guitar"
+          className="flex min-h-[50px] w-[52px] shrink-0 flex-col items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 transition hover:border-emerald-400/45 hover:bg-emerald-500/20 active:scale-95"
+        >
+          <Music2 className="h-4 w-4" />
+          <span className="mt-0.5 text-[9px] font-semibold uppercase">Songs</span>
         </button>
 
         {/* Reference pitch badge (opens settings) */}

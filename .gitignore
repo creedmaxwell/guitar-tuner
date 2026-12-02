@@ -5,3 +5,5 @@ dev-dist/
 *.local
 coverage/
 *.tsbuildinfo
+__pycache__/
+*.pyc

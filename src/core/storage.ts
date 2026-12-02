@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     guitar: getDefaultTuningId('guitar'),
     ukulele: getDefaultTuningId('ukulele'),
   },
+  ultimateApiUrl: '',
 };
 
 export const DEFAULT_FAVORITES: string[] = [
@@ -82,6 +83,10 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       guitar: typeof activeIds.guitar === 'string' && activeIds.guitar ? activeIds.guitar : DEFAULT_SETTINGS.activeTuningIds.guitar,
       ukulele: typeof activeIds.ukulele === 'string' && activeIds.ukulele ? activeIds.ukulele : DEFAULT_SETTINGS.activeTuningIds.ukulele,
     },
+    ultimateApiUrl:
+      typeof obj.ultimateApiUrl === 'string'
+        ? obj.ultimateApiUrl.trim().slice(0, 240)
+        : DEFAULT_SETTINGS.ultimateApiUrl,
   };
 }
 

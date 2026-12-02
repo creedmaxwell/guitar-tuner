@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
+import { Check, Copy, Music2, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
 import type {
   AccidentalPref,
   InstrumentGroup,
@@ -23,6 +23,7 @@ interface TuningLibraryModalProps {
   onSelectTuning: (tuning: Tuning) => void;
   onToggleFavorite: (tuningId: string) => void;
   onCreateCustom: () => void;
+  onImportSong: () => void;
   onEditCustom: (tuning: Tuning) => void;
   onDuplicateToCustom: (tuning: Tuning) => void;
   onDeleteCustom: (tuningId: string) => void;
@@ -40,6 +41,7 @@ export function TuningLibraryModal({
   onSelectTuning,
   onToggleFavorite,
   onCreateCustom,
+  onImportSong,
   onEditCustom,
   onDuplicateToCustom,
   onDeleteCustom,
@@ -126,17 +128,30 @@ export function TuningLibraryModal({
         onClose();
       }}
       headerAction={
-        <button
-          type="button"
-          onClick={() => {
-            setPendingDeleteId(null);
-            onCreateCustom();
-          }}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-amber-400 px-3 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95"
-        >
-          <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
-          Custom
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setPendingDeleteId(null);
+              onImportSong();
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95"
+          >
+            <Music2 className="h-3.5 w-3.5" />
+            Songs
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingDeleteId(null);
+              onCreateCustom();
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-amber-400 px-3 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95"
+          >
+            <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
+            Custom
+          </button>
+        </div>
       }
     >
       {/* Search input */}
@@ -218,8 +233,14 @@ export function TuningLibraryModal({
                         {tuning.name}
                       </span>
                       {isCustom && (
-                        <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          Custom
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            tuning.source === 'ultimate-api'
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : 'bg-amber-500/15 text-amber-300'
+                          }`}
+                        >
+                          {tuning.source === 'ultimate-api' ? 'Song' : 'Custom'}
                         </span>
                       )}
                       {tuning.capo && (

@@ -15,6 +15,7 @@ import { ChromaticView } from './components/ChromaticView';
 import { BottomDock } from './components/BottomDock';
 import { TuningLibraryModal } from './components/TuningLibraryModal';
 import { CustomTuningModal } from './components/CustomTuningModal';
+import { SongImportModal } from './components/SongImportModal';
 import { SettingsModal } from './components/SettingsModal';
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
+  const [songImportOpen, setSongImportOpen] = useState(false);
   const [editingTuning, setEditingTuning] = useState<Tuning | null>(null);
   const [seedTuning, setSeedTuning] = useState<Tuning | null>(null);
 
@@ -134,6 +136,51 @@ export function App() {
     [instrumentGroup, settings.activeTuningIds, updateSettings],
   );
 
+  const handleImportSongTuning = useCallback(
+    (imported: Tuning) => {
+      setCustomTunings((prev) => {
+        const next = [imported, ...prev];
+        tunerRepository.saveCustomTunings(next);
+        return next;
+      });
+      const nextInstrument: InstrumentId =
+        imported.instrumentGroup === 'ukulele'
+          ? 'ukulele'
+          : settings.instrument === 'acoustic'
+            ? 'acoustic'
+            : 'electric';
+      updateSettings({
+        instrument: nextInstrument,
+        mode: settings.mode === 'chromatic' ? 'auto' : settings.mode,
+        activeTuningIds: {
+          ...settings.activeTuningIds,
+          [imported.instrumentGroup]: imported.id,
+        },
+      });
+    },
+    [settings.activeTuningIds, settings.instrument, settings.mode, updateSettings],
+  );
+
+  const handleSelectImportedPreset = useCallback(
+    (preset: Tuning) => {
+      const nextInstrument: InstrumentId =
+        preset.instrumentGroup === 'ukulele'
+          ? 'ukulele'
+          : settings.instrument === 'acoustic'
+            ? 'acoustic'
+            : 'electric';
+      updateSettings({
+        instrument: nextInstrument,
+        mode: settings.mode === 'chromatic' ? 'auto' : settings.mode,
+        activeTuningIds: {
+          ...settings.activeTuningIds,
+          [preset.instrumentGroup]: preset.id,
+        },
+      });
+    },
+    [settings.activeTuningIds, settings.instrument, settings.mode, updateSettings],
+  );
+
   const handleDeleteCustomTuning = useCallback(
     (tuningId: string) => {
       setCustomTunings((prev) => {
@@ -202,7 +249,7 @@ export function App() {
   // Convenient desktop keyboard shortcuts (1-6 play/select strings, Space toggles mic)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (libraryOpen || settingsOpen || customEditorOpen) return;
+      if (libraryOpen || settingsOpen || customEditorOpen || songImportOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -226,6 +273,7 @@ export function App() {
     libraryOpen,
     settingsOpen,
     customEditorOpen,
+    songImportOpen,
     settings.mode,
     activeTuning.strings,
     tuner,
@@ -290,6 +338,7 @@ export function App() {
           isManualLooping={tuner.isManualLooping}
           tunedCount={tuner.tunedStrings.size}
           onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenSongImport={() => setSongImportOpen(true)}
           onOpenPitchSettings={() => setSettingsOpen(true)}
           onToggleLoop={tuner.toggleManualLoop}
           onResetTuned={tuner.resetTunedStrings}
@@ -312,6 +361,10 @@ export function App() {
             setEditingTuning(null);
             setSeedTuning(null);
             setCustomEditorOpen(true);
+          }}
+          onImportSong={() => {
+            setLibraryOpen(false);
+            setSongImportOpen(true);
           }}
           onEditCustom={(t) => {
             setLibraryOpen(false);
@@ -343,6 +396,22 @@ export function App() {
             setSeedTuning(null);
           }}
           onSave={handleSaveCustomTuning}
+          onPreviewMidi={(midi, instOverride) =>
+            void tuner.previewMidiTone(midi, instOverride)
+          }
+        />
+
+        {/* Song Tuning Import Sheet (Ultimate API) */}
+        <SongImportModal
+          open={songImportOpen}
+          defaultGroup={instrumentGroup}
+          currentInstrument={settings.instrument}
+          a4Hz={settings.a4Hz}
+          accidentalPref={settings.accidentalPref}
+          ultimateApiUrl={settings.ultimateApiUrl}
+          onClose={() => setSongImportOpen(false)}
+          onImportTuning={handleImportSongTuning}
+          onSelectPreset={handleSelectImportedPreset}
           onPreviewMidi={(midi, instOverride) =>
             void tuner.previewMidiTone(midi, instOverride)
           }
