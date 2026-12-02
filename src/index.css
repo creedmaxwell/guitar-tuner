@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --stage-bg: #0b0c0f;
+  --stage-surface: #14171f;
+  --stage-elevated: #1c202b;
+  --stage-border: rgba(255, 255, 255, 0.08);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100dvh;
+  background-color: var(--stage-bg);
+  color: #f4f4f5;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-mono-num {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> bottom-sheet styling with smooth open animation & frosted backdrop */
+dialog.stage-sheet {
+  margin: auto 0 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+  background: transparent;
+  border: none;
+  color: inherit;
+  overflow: visible;
+}
+
+@media (min-width: 520px) {
+  dialog.stage-sheet {
+    margin: auto;
+    max-width: 460px;
+    max-height: 86dvh;
+  }
+}
+
+dialog.stage-sheet::backdrop {
+  background: rgba(4, 5, 8, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 180ms ease;
+}
+
+dialog.stage-sheet[open] > .sheet-panel {
+  animation: sheet-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Subtle metallic stage texture radial highlight */
+.stage-backdrop {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% -8%, rgba(245, 158, 11, 0.08), transparent 65%),
+    radial-gradient(ellipse 65% 40% at 50% 108%, rgba(16, 185, 129, 0.05), transparent 70%),
+    #0b0c0f;
+}
+
+/* Smooth needle glide without losing crisp responsiveness */
+.meter-needle {
+  transition: left 70ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* Custom subtle dark scrollbar inside sheets */
+.sheet-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sheet-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+/* Range slider styling for A4 pitch control */
+input[type="range"].stage-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].stage-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+input[type="range"].stage-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #0b0c0f;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+input[type="range"].stage-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+input[type="range"].stage-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #0b0c0f;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
